@@ -80,6 +80,13 @@ main{max-width:760px;margin:0 auto;padding:14px 12px 110px}
 .sec{font-size:13px;font-weight:700;color:var(--mut);margin:16px 4px 8px;text-transform:uppercase;letter-spacing:.02em}
 .empty{color:var(--mut);padding:14px;margin:0;font-size:15px}
 .fab{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;background:var(--g);color:var(--c);border:3px solid var(--c);font-size:34px;line-height:1;box-shadow:0 4px 14px #0004;z-index:6}
+.ob{position:fixed;inset:0;z-index:40;background:linear-gradient(160deg,#002322,#0d3a37);color:#fdf6e6;overflow:auto;display:flex;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
+.ob .in{width:100%;max-width:460px;display:flex;flex-direction:column;gap:14px}
+.ob h1{font-size:26px;margin:8px 0 0;color:#fff}.ob p{margin:0;line-height:1.45;color:#e8dfc8}.ob .dots{display:flex;gap:6px}.ob .dots i{width:8px;height:8px;border-radius:50%;background:#ffffff40}.ob .dots i.on{background:#c9a24a}
+.ob .opt{display:block;width:100%;text-align:left;background:#ffffff12;border:1px solid #c9a24a55;border-radius:14px;padding:14px 16px;color:#fff;font:inherit;cursor:pointer}.ob .opt b{display:block;font-size:17px;margin-bottom:3px;color:#ffe6b3}.ob .opt span{font-size:14px;color:#e8dfc8}.ob .opt.on{background:#c9a24a33;border-color:#c9a24a}
+.ob .tip{background:#ffffff12;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45}.ob .tip b{color:#ffe6b3}
+.ob .row{display:flex;gap:10px;margin-top:6px}.ob .go{flex:1;min-height:48px;border-radius:12px;border:0;background:#c9a24a;color:#002322;font:inherit;font-weight:700;font-size:17px;cursor:pointer}.ob .skip{min-height:48px;padding:0 16px;border-radius:12px;border:1px solid #ffffff40;background:none;color:#e8dfc8;font:inherit;cursor:pointer}
+.ob .msg{font-size:14px;color:#ffb4a8}.ob label.file{display:block;margin-top:4px}
 .scrim{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 24px}
 @media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:18px}}
@@ -275,6 +282,7 @@ const fromTemplate=b=>({income:T[b].income.map(n=>({id:uid(),name:n,planned:0}))
   groups:T[b].groups.map(([g,its])=>({id:uid(),name:g,items:its.map(n=>({id:uid(),name:n.replace('*',''),planned:0,due:0,fund:n.endsWith('*')}))}))});
 const fresh=()=>({v:2,active:'personal',view:'planned',books:{personal:{months:{},tx:[]},business:{months:{},tx:[]}}});
 
+const NEWUSER=!localStorage.getItem(KEY)&&!localStorage.getItem('btt-sync');
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.books||!S.books.personal||!S.books.business)S=fresh();
@@ -418,7 +426,7 @@ function insights(){
 
 /* ---------- More ---------- */
 function more(){
-  return `<div class="sec">Daily verse</div><div class="card pad"><label class="toggle" style="margin:0"><input type="checkbox" id="verseon"${VS.off?'':' checked'}> Show a Bible verse about money at the top</label><label class="f" style="margin:10px 0 0">Verse language<select id="vlangsel"><option value="en"${VS.lang==='en'?' selected':''}>English (King James)</option><option value="ru"${VS.lang==='ru'?' selected':''}>Русский (Синодальный)</option><option value="uk"${VS.lang==='uk'?' selected':''}>Українська (Огієнко)</option></select></label></div>`+syncSection()+`<div class="sec">Back up</div><div class="card pad">
+  return `<div class="sec">Setup guide</div><div class="card pad"><p class="note" style="margin:0 0 10px">See the welcome screens again: install tips, verse language, and how you use the app.</p><button class="btn ghost" data-a="obagain">Show setup guide</button></div><div class="sec">Daily verse</div><div class="card pad"><label class="toggle" style="margin:0"><input type="checkbox" id="verseon"${VS.off?'':' checked'}> Show a Bible verse about money at the top</label><label class="f" style="margin:10px 0 0">Verse language<select id="vlangsel"><option value="en"${VS.lang==='en'?' selected':''}>English (King James)</option><option value="ru"${VS.lang==='ru'?' selected':''}>Русский (Синодальный)</option><option value="uk"${VS.lang==='uk'?' selected':''}>Українська (Огієнко)</option></select></label></div>`+syncSection()+`<div class="sec">Back up</div><div class="card pad">
   <p class="note" style="margin-top:0">Your budget is saved only on this device. Back up now and then, and use a backup to move your data to another device. On iPhone, choose <b>Save to Files</b>, then <b>iCloud Drive</b>, so your backups also show up on your Mac.</p>
   <p style="margin:0 0 10px">Last backup: <b>${esc(lastTxt())}</b>${BM.changes&&BM.last?` <span class="note">· ${BM.changes} change${BM.changes>1?'s':''} since</span>`:''}</p>
   <label class="f">Remind me to back up<select id="bkevery"><option value="3"${BM.every==3?' selected':''}>Every 3 days</option><option value="7"${BM.every==7?' selected':''}>Every week</option><option value="14"${BM.every==14?' selected':''}>Every 2 weeks</option><option value="30"${BM.every==30?' selected':''}>Every month</option><option value="0"${!BM.every?' selected':''}>Never</option></select></label>
@@ -931,6 +939,7 @@ function act(a,el){
     const date=d.date||today();
     BK().tx.push({id:uid(),type:'expense',date,merchant:(d.merchant||'').trim(),note:'Receipt',splits,lines:lines.map(l=>({name:l.name,amt:l.amt,item:l.item||null}))});
     month=date.slice(0,7);sheet=null;save();render();break}
+  case 'obagain':obStart();break;
   case 'vlang':VS.lang=el.dataset.l;saveVS();{const y=scrollY;render();scrollTo(0,y)}break;
   case 'vnext':VS.shift++;saveVS();{const y=scrollY;render();scrollTo(0,y)}break;
   case 'backup':doBackup();break;
@@ -956,6 +965,65 @@ function restore(txt){
     if(!confirm('Replace all data on this device with this backup?'))return;S=d;save();markBacked();msg.textContent='Restored.';render();
   }catch(e){msg.textContent="That doesn't look like a backup from this app."}
 }
+
+/* ---------- First-time setup ---------- */
+const OBKEY='btt-onboard';
+const OB={step:0,mode:null,msg:''};
+function obInstalled(){return !!(navigator.standalone||matchMedia('(display-mode: standalone)').matches)}
+function obInstallTip(){
+  if(obInstalled())return '';
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const mac=!ios&&/Macintosh/.test(navigator.userAgent)&&/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg/.test(navigator.userAgent);
+  const how=ios?'In Safari, tap <b>Share → Add to Home Screen</b>, keep <b>Open as Web App</b> on, then tap <b>Add</b>.'
+    :mac?'In Safari, choose <b>File → Add to Dock</b>.'
+    :'In Chrome, open the <b>⋮</b> menu and choose <b>Install app</b> (or <b>Add to Home screen</b>).';
+  return `<div class="tip"><b>Install it first.</b> ${how} Then open it from the new icon. After the first open it works with no internet.</div>`}
+function obRender(){
+  let el=document.getElementById('ob');if(!el){el=document.createElement('div');el.id='ob';el.className='ob';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el);el.addEventListener('click',obClick);el.addEventListener('change',obChange)}
+  const dots=`<div class="dots" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i===OB.step?'on':''}"></i>`).join('')}</div>`;
+  let h='';
+  if(OB.step===0){
+    h=`${dots}<h1>Welcome to your budget</h1><p>Give every dollar a job, track Personal and Business separately, scan receipts, and import bank statements. Everything stays on your device unless you choose to share it.</p>
+    ${obInstallTip()}
+    <p style="margin-top:4px"><b style="color:#ffe6b3">Bible verse language</b></p>
+    ${[['en','English','King James Version'],['ru','Русский','Синодальный перевод'],['uk','Українська','Переклад Огієнка']].map(([k,n,t])=>`<button class="opt${VS.lang===k?' on':''}" data-ob="lang" data-l="${k}"><b>${n}</b><span>${t}</span></button>`).join('')}
+    <div class="row"><button class="skip" data-ob="done">Skip</button><button class="go" data-ob="next">Next</button></div>`}
+  else if(OB.step===1){
+    const o=(k,t,d)=>`<button class="opt${OB.mode===k?' on':''}" data-ob="mode" data-m="${k}"><b>${t}</b><span>${d}</span></button>`;
+    h=`${dots}<h1>How will you use it?</h1><p>You can change this any time under <b>More</b>.</p>
+    ${o('solo','Just me, on this device','Private. No account needed. Your budget stays only on this device.')}
+    ${o('share','Start a shared budget','For you and your spouse. You create an account and a passphrase, then invite them with a code.')}
+    ${o('join','Join with an invite code','Someone already set up a shared budget and sent you a code.')}
+    ${o('restore','Restore from a backup file','Bring over a budget from another device or an earlier backup.')}
+    ${OB.mode==='restore'?`<label class="opt file"><b>Choose backup file</b><span>A .json file you saved with Download backup</span><input type="file" id="obimp" accept=".json,application/json,text/plain" style="display:block;margin-top:8px;color:#fff"></label>`:''}
+    ${OB.msg?`<p class="msg">${esc(OB.msg)}</p>`:''}
+    <div class="row"><button class="skip" data-ob="back">Back</button><button class="go" data-ob="next"${OB.mode&&OB.mode!=='restore'?'':' disabled style="opacity:.5"'}>Next</button></div>`}
+  else{
+    const next={solo:'Start by planning this month on the <b>Budget</b> tab. Tap <b>+</b> to add a transaction or scan a receipt.',
+      share:'Next, the <b>Share with your spouse</b> section opens. Create your account, open the verification email, then choose <b>Start a new household</b> and pick a passphrase. Write the passphrase down, because it can\'t be recovered. Then tap <b>Invite someone</b> and send your spouse the code.',
+      join:'Next, the <b>Share with your spouse</b> section opens. Create your account, open the verification email, then choose <b>Join with an invite code</b>. Enter the code and the passphrase your spouse gives you.',
+      restore:'Your backup is restored. Check the Budget and Transactions tabs to make sure everything is there.'}[OB.mode]||'';
+    h=`${dots}<h1>You're all set</h1><p>${next}</p>
+    <div class="tip"><b>Change settings later under More:</b><br>• <b>Share with your spouse</b>: sign in, invite, or leave a shared budget<br>• <b>Daily verse</b>: turn it off or change the language<br>• <b>Back up</b>: reminders, download, or restore<br>• <b>Setup guide</b>: see these screens again</div>
+    <div class="row"><button class="go" data-ob="done">${OB.mode==='share'||OB.mode==='join'?'Open sharing':'Start budgeting'}</button></div>`}
+  el.innerHTML=`<div class="in">${h}</div>`;el.scrollTop=0}
+function obClose(){
+  try{localStorage.setItem(OBKEY,'1')}catch(e){}
+  const el=document.getElementById('ob');if(el)el.remove();
+  if(OB.mode==='share'||OB.mode==='join'){tab='more';render();setTimeout(()=>{const h=[...document.querySelectorAll('.sec')].find(x=>/Share with/.test(x.textContent));if(h)h.scrollIntoView({block:'start'})},60)}
+  else{tab='budget';render();scrollTo(0,0)}}
+function obClick(e){
+  const b=e.target.closest('[data-ob]');if(!b||b.disabled)return;const a=b.dataset.ob;
+  if(a==='lang'){VS.lang=b.dataset.l;saveVS();obRender()}
+  else if(a==='mode'){OB.mode=b.dataset.m;OB.msg='';obRender()}
+  else if(a==='next'){OB.step++;OB.msg='';obRender()}
+  else if(a==='back'){OB.step--;OB.msg='';obRender()}
+  else if(a==='done')obClose()}
+function obChange(e){
+  const t=e.target;if(t.id!=='obimp'||!t.files[0])return;
+  const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.books||!d.books.personal||!d.books.business||d.v!==2)throw 0;S=d;save();markBacked();OB.step=2;OB.msg='';obRender()}catch(err){OB.msg="That doesn't look like a backup from this app.";obRender()}};r.readAsText(t.files[0])}
+function obStart(){OB.step=0;OB.mode=null;OB.msg='';obRender()}
+if(!NEWUSER){try{if(!localStorage.getItem(OBKEY))localStorage.setItem(OBKEY,'1')}catch(e){}}
 
 /* ---------- Shared sync (Firebase, end-to-end encrypted) ---------- */
 const BAKED_CFG={apiKey:"AIzaSyAtCnZ3smVMgrit-AW5sLINNBbxVsehlxU",authDomain:"budget-fa88f.firebaseapp.com",projectId:"budget-fa88f",storageBucket:"budget-fa88f.firebasestorage.app",messagingSenderId:"90339201144",appId:"1:90339201144:web:f9e9bcc2c066571d6d9d8d"};
@@ -1196,6 +1264,7 @@ root.addEventListener('input',e=>{
 addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet&&sheet.k!=='scanning'){sheet=null;renderSheet()}});
 
 render();
+if(NEWUSER&&!localStorage.getItem(OBKEY))obStart();
 if((location.protocol==='https:'||location.hostname==='localhost')&&'serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
 }
 </script>
