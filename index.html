@@ -606,8 +606,33 @@ function calSheet(){
   if(x.tx.length)parts.push(`<div class="card">${x.tx.map(txRow).join('')}</div>`);
   h+=parts.join('')||`<p class="note">Nothing on this day.</p>`;
   if(!MB())h+=`<p class="note">No budget made for ${esc(mname(month))} yet, so bills and paydays aren't shown.</p>`;
-  h+=`<div class="btns" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-a="calnew">+ Transaction on this day</button><button class="btn ghost" data-a="close">See ${esc(mname(month))} budget</button></div>`;
+  h+=`<div class="btns" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-a="calnew">+ Transaction on this day</button><button class="btn ghost" data-a="close">See ${esc(mname(month))} budget</button></div>
+  <div class="card pad" style="margin-top:14px"><b style="color:var(--g)">Add to iPhone Calendar</b><p class="note">Puts your bill due dates and paydays (Personal and Business) in your phone's Calendar as monthly events, with a reminder at 9 AM the day before each bill is due.</p><button class="btn ghost" data-a="ics">Add bills &amp; paydays to Calendar</button></div>`;
   return h;
+}
+
+
+function bookPlan(bk){const ks=Object.keys(S.books[bk].months).filter(k=>k<=month).sort();const k=ks.pop()||Object.keys(S.books[bk].months).sort()[0];return k?{k,mb:S.books[bk].months[k]}:null}
+function makeIcs(){
+  const e=x=>String(x).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const rule=d=>d<=28?'FREQ=MONTHLY;BYMONTHDAY='+d:'FREQ=MONTHLY;BYMONTHDAY='+[28,29,30,31].filter(x=>x<=d).join(',')+';BYSETPOS=-1';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Budget app//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Budget'];let n=0;
+  for(const bk of ['personal','business']){const pl=bookPlan(bk);if(!pl)continue;const pre=bk==='business'?'Business: ':'';
+    const ev=(id,day,title,alarm,desc)=>{const d=Math.min(day,dim(month)),ds=month.replace('-','')+pad(d);n++;
+      L.push('BEGIN:VEVENT','UID:'+bk+'-'+id+'@budget-app','DTSTAMP:'+now,'DTSTART;VALUE=DATE:'+ds,'RRULE:'+rule(day),'SUMMARY:'+e(pre+title),'DESCRIPTION:'+e(desc),'TRANSP:TRANSPARENT',
+        'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(pre+title),'TRIGGER:'+alarm,'END:VALARM','END:VEVENT')};
+    pl.mb.groups.forEach(g=>g.items.forEach(i=>{if(i.due)ev(i.id,i.due,i.name+' due'+(i.planned?' · '+money(i.planned):''),'-PT15H','Bill from your '+g.name+' budget. Added by your Budget app.')}));
+    pl.mb.income.forEach(i=>{if(i.day)ev(i.id,i.day,'Payday: '+i.name+(i.planned?' · '+money(i.planned):''),'PT9H','Payday from your budget. Added by your Budget app.')});
+  }
+  L.push('END:VCALENDAR');return{n,text:L.join('\r\n')+'\r\n'};
+}
+function exportIcs(){
+  const r=makeIcs();if(!r.n){alert('No bills with due dates or paydays yet. Set a due day on a bill, or a pay day on an income line, first.');return}
+  const blob=new Blob([r.text],{type:'text/calendar'}),url=URL.createObjectURL(blob);
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))location.href=url;
+  else{const a=document.createElement('a');a.href=url;a.download='Budget bills and paydays.ics';document.body.appendChild(a);a.click();a.remove()}
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 
 /* ---------- Actions ---------- */
@@ -638,6 +663,7 @@ function act(a,el){
   case 'delgroup':{
     const g=mb.groups.find(x=>x.id===sheet.id);if(!confirm('Delete "'+g.name+'" and all its items from '+mname(month)+'?'))break;
     untrack(month,new Set(g.items.map(i=>i.id)));mb.groups=mb.groups.filter(x=>x.id!==g.id);sheet=null;save();render();break}
+  case 'ics':exportIcs();break;
   case 'calday':sheet.d.sel=+el.dataset.d;renderSheet();break;
   case 'calmv':month=shift(month,+el.dataset.k);sheet.d.sel=1;{const t=today();if(t.slice(0,7)===month)sheet.d.sel=+t.slice(8)}render();break;
   case 'calpick':sheet.d.pick=!sheet.d.pick;sheet.d.y=+month.slice(0,4);renderSheet();break;
