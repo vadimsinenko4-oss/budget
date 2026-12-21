@@ -1,10 +1,10 @@
-const C='budget-v4';
+const C='budget-v5';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
 // Always fetch fresh copies when installing (skip the browser's short-term cache).
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const put=(req,res)=>{if(res.ok&&new URL(req.url).origin===location.origin){const cl=res.clone();caches.open(C).then(c=>c.put(req,cl))}return res};
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
   const page=r.mode==='navigate'||/\/(index\.html)?$/.test(new URL(r.url).pathname);
   if(page){
     // App page: use the newest version when online, the saved copy when offline or slow.
