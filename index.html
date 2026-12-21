@@ -1463,6 +1463,14 @@ function untrack(m,ids){for(const t of BK().tx)if(t.date.slice(0,7)===m)for(cons
 function restore(txt){
   const msg=document.getElementById('rmsg');
   try{const d=JSON.parse(txt);if(!d.books||!d.books.personal||!d.books.business||d.v!==2)throw 0;
+    if(d.merge){const del=(S.sync||{}).del||{};let nm=0,nt=0;const skip=[];
+      for(const b of BOOKS){const bk=S.books[b],src=d.books[b]||{months:{},tx:[]},ids=new Set(bk.tx.map(x=>x.id));for(const k in src.months){if(bk.months[k])skip.push(k);else nm++}for(const x of src.tx)if(!ids.has(x.id)&&!del[x.id])nt++}
+      const sk=[...new Set(skip)].sort().map(mlab).join(', ');
+      const q=LANG==='ru'?`Добавить ${nm} мес. бюджета и ${nt} операций${d.source?' из «'+d.source+'»':''}? Данные в приложении не изменятся.`+(sk?` Уже есть, будут пропущены: ${sk}.`:''):LANG==='uk'?`Додати ${nm} міс. бюджету і ${nt} операцій${d.source?' з «'+d.source+'»':''}? Дані в застосунку не зміняться.`+(sk?` Уже є, буде пропущено: ${sk}.`:''):`Add ${nm} months of budgets and ${nt} transactions${d.source?' from "'+d.source+'"':''}? Nothing already in the app is changed.`+(sk?` Already in the app, so skipped: ${sk}.`:'');
+      if(!nm&&!nt){msg.textContent=LANG==='ru'?'Всё из этого файла уже есть в приложении.':LANG==='uk'?'Усе з цього файлу вже є в застосунку.':'Everything in this file is already in the app.';return}
+      if(!confirm(q))return;
+      for(const b of BOOKS){const bk=S.books[b],src=d.books[b]||{months:{},tx:[]},ids=new Set(bk.tx.map(x=>x.id));for(const k in src.months)if(!bk.months[k])bk.months[k]=src.months[k];for(const x of src.tx)if(!ids.has(x.id)&&!del[x.id])bk.tx.push(x);bk.tx.sort((x,y)=>x.date.localeCompare(y.date)||x.id.localeCompare(y.id))}
+      save();msg.textContent=LANG==='ru'?`Добавлено: ${nm} мес., ${nt} операций.`:LANG==='uk'?`Додано: ${nm} міс., ${nt} операцій.`:`Added ${nm} months and ${nt} transactions.`;const mt=msg.textContent;render();toast(mt);return}
     if(!confirm('Replace all data on this device with this backup?'))return;S=d;save();markBacked();msg.textContent='Restored.';render();
   }catch(e){msg.textContent="That doesn't look like a backup from this app."}
 }
