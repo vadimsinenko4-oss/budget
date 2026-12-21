@@ -1,4 +1,4 @@
-const C='budget-v7';
+const C='budget-v8';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
 // Always fetch fresh copies when installing (skip the browser's short-term cache).
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});

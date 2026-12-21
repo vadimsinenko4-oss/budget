@@ -966,6 +966,17 @@ function restore(txt){
   }catch(e){msg.textContent="That doesn't look like a backup from this app."}
 }
 
+const SPOUSE_STEPS=`<p style="margin:0 0 6px"><b>On your phone</b></p><ol style="margin:0 0 10px;padding-left:20px;line-height:1.5">
+<li>In <b>Share with your spouse</b>, enter your email and a password, then tap <b>Create account</b>.</li>
+<li>Open the verification email (check spam), tap the link, then tap <b>I verified my email</b>.</li>
+<li>Tap <b>Start a new household</b>. Make up a passphrase, type it twice, and write it down. It can't be recovered.</li>
+<li>Tap <b>Invite someone</b> and text your spouse the code. It works for 7 days.</li></ol>
+<p style="margin:0 0 6px"><b>On your spouse's phone</b></p><ol style="margin:0;padding-left:20px;line-height:1.5">
+<li>Open the app link and install it (Safari: <b>Share → Add to Home Screen</b>, with <b>Open as Web App</b> on).</li>
+<li>Open the app from the icon, choose <b>Join with an invite code</b> in the setup, or go to <b>More → Share with your spouse</b>.</li>
+<li>Create an account with <b>their own email</b> and verify it, the same way.</li>
+<li>Tap <b>Join with an invite code</b>, enter the code, and the passphrase. Tell them the passphrase in person, not in the same text as the code.</li></ol>
+<p style="margin:10px 0 0">Both phones then show the same budget and update each other automatically.</p>`;
 /* ---------- First-time setup ---------- */
 const OBKEY='btt-onboard';
 const OB={step:0,mode:null,msg:''};
@@ -1000,7 +1011,7 @@ function obRender(){
     <div class="row"><button class="skip" data-ob="back">Back</button><button class="go" data-ob="next"${OB.mode&&OB.mode!=='restore'?'':' disabled style="opacity:.5"'}>Next</button></div>`}
   else{
     const next={solo:'Start by planning this month on the <b>Budget</b> tab. Tap <b>+</b> to add a transaction or scan a receipt.',
-      share:'Next, the <b>Share with your spouse</b> section opens. Create your account, open the verification email, then choose <b>Start a new household</b> and pick a passphrase. Write the passphrase down, because it can\'t be recovered. Then tap <b>Invite someone</b> and send your spouse the code.',
+      share:'Here\'s how to add your spouse. The <b>Share with your spouse</b> section opens when you tap the button below.</p><div class="tip">'+SPOUSE_STEPS+'</div><p style="display:none">',
       join:'Next, the <b>Share with your spouse</b> section opens. Create your account, open the verification email, then choose <b>Join with an invite code</b>. Enter the code and the passphrase your spouse gives you.',
       restore:'Your backup is restored. Check the Budget and Transactions tabs to make sure everything is there.'}[OB.mode]||'';
     h=`${dots}<h1>You're all set</h1><p>${next}</p>
@@ -1173,7 +1184,7 @@ async function syncAct(a){
 }
 function syncSection(){
   const cfg=syncCfg(),u=SY.user,note=(SY.err?`<p class="note" style="color:var(--red)">${esc(SY.err)}</p>`:'')+(SY.msg?`<p class="note" style="color:var(--ok)">${esc(SY.msg)}</p>`:'');
-  let h=`<div class="sec">Share with your spouse</div><div class="card pad">`;
+  let h=`<div class="sec">Share with your spouse</div><div class="card pad"><details style="margin:0 0 12px"><summary style="cursor:pointer;font-weight:700">How to add your spouse</summary><div style="margin-top:10px;font-size:14px">${SPOUSE_STEPS}</div></details>`;
   if(!window.FB)return h+`<p class="note" style="margin:0">Sync isn't available in this copy of the app.</p></div>`;
   if(!cfg){h+=`<p class="note" style="margin-top:0">Keep one budget in sync between your phone, your spouse's phone and your Mac. Everything is locked with a passphrase on your device before it's uploaded, so only the two of you can read it. Uses your own free Firebase project.</p>
     <label class="f">Firebase setup (paste the firebaseConfig block)<textarea class="bk" id="sy_cfg" placeholder="const firebaseConfig = { apiKey: ... }"></textarea></label>
