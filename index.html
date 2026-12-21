@@ -945,7 +945,7 @@ function restore(txt){
 }
 
 /* ---------- Shared sync (Firebase, end-to-end encrypted) ---------- */
-const BAKED_CFG=null;
+const BAKED_CFG={apiKey:"AIzaSyAtCnZ3smVMgrit-AW5sLINNBbxVsehlxU",authDomain:"budget-fa88f.firebaseapp.com",projectId:"budget-fa88f",storageBucket:"budget-fa88f.firebasestorage.app",messagingSenderId:"90339201144",appId:"1:90339201144:web:f9e9bcc2c066571d6d9d8d"};
 const SKEY='btt-sync';
 let SC;try{SC=JSON.parse(localStorage.getItem(SKEY))}catch(e){}SC=SC||{};
 function saveSC(){try{localStorage.setItem(SKEY,JSON.stringify(SC))}catch(e){}}
@@ -1093,7 +1093,7 @@ function syncSection(){
     <div class="btns" style="justify-content:flex-start"><button class="btn" data-a="sypass"${SY.busy?' disabled':''}>${SY.busy?'Unlocking…':'Turn on sync'}</button><button class="btn ghost" data-a="syoff">Sign out</button></div>${note}</div>`;return h}
   const off=!navigator.onLine,st=off?'Offline. Changes will sync when you\'re back online.':SY.status==='error'?'Not syncing.':SY.status==='saving'?'Saving…':SY.status==='connecting'?'Connecting…':'Up to date'+(SY.last?' · '+new Date(SY.last).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'');
   h+=`<p style="margin:0 0 6px"><b style="color:${SY.status==='error'?'var(--red)':'var(--ok)'}">&#9679;</b> ${esc(st)}</p><p class="note" style="margin-top:0">Syncing as <b>${esc(u.email)}</b>. Changes from either of you show up on all your devices. Your data is encrypted with your passphrase before it leaves this device.</p>
-    <div class="btns" style="justify-content:flex-start"><button class="btn ghost" data-a="synow">Sync now</button><button class="btn ghost" data-a="syoff">Stop syncing on this device</button></div>${note}${BAKED_CFG?'':rulesBox}</div>`;
+    <div class="btns" style="justify-content:flex-start"><button class="btn ghost" data-a="synow">Sync now</button><button class="btn ghost" data-a="syoff">Stop syncing on this device</button></div>${note}${rulesBox}</div>`;
   return h;
 }
 S.sync=S.sync||emptySync();PREV=pieces(S);
