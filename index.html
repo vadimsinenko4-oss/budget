@@ -24,7 +24,15 @@ header{background:var(--g);color:var(--c);position:sticky;top:0;z-index:5}
 .top{display:flex;align-items:center;gap:8px}
 .month{flex:1;display:flex;align-items:center;gap:4px}
 .month b{font-size:18px;color:#fff;white-space:nowrap;text-align:center;min-width:5.5em}
-.month button{background:none;border:0;color:var(--c);width:40px;height:40px;font-size:24px;line-height:1;border-radius:8px}
+.month button{background:none;border:0;color:var(--c);width:40px;height:40px;font-size:24px;line-height:1;border-radius:8px;flex:none}
+.month button.ml{flex:1;width:auto;min-width:0;font-size:17px;font-weight:700;color:#fff;white-space:nowrap;padding:0 2px;overflow:hidden;text-overflow:ellipsis}.ml .ls{display:none}@media(max-width:399px){.ml .lf{display:none}.ml .ls{display:inline}.month{gap:0}.month button{width:32px}.month button.ml{font-size:16px;width:auto}.top{gap:4px}#book button{padding:8px 9px}}.ml i{font-style:normal;color:var(--c);font-size:13px;margin-left:4px}
+.calnav{display:flex;align-items:center;gap:6px;margin-bottom:8px}.calnav button{background:none;border:1px solid var(--line);border-radius:10px;width:44px;height:44px;font-size:22px;color:var(--g)}.calnav .cy{flex:1;width:auto;font-size:18px;font-weight:700;border:0}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}.mgrid button{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:44px;font-weight:600;color:var(--g)}.mgrid button.on{background:var(--g);color:var(--c);border-color:var(--g)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-bottom:8px}.cal .wd{text-align:center;font-size:12px;font-weight:700;color:var(--mut);padding:4px 0}
+.cal button{border:1px solid var(--line);background:#fff;border-radius:8px;min-height:54px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:15px;font-weight:600;color:var(--ink)}
+.cal button.td{border:2px solid var(--gold)}.cal button.sel{background:var(--g);color:#fff;border-color:var(--g)}.cal button.sel small{color:var(--c)}
+.cal small{font-size:10px;font-weight:600;color:var(--mut);line-height:1;white-space:nowrap;overflow:hidden;max-width:100%}.dots{display:flex;gap:3px;height:6px}.dots i{width:6px;height:6px;border-radius:50%}.dots .b{background:var(--amb)}.dots .b.late{background:var(--red)}.dots .b.paid{background:var(--ok)}.dots .p{background:#7fb59a;border:1px solid var(--ok)}
+.calkey{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-bottom:12px}.calkey i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 .seg{display:inline-flex;background:var(--g2);border-radius:10px;padding:3px}
 .seg button{background:none;border:0;color:var(--c);font-weight:600;font-size:14px;padding:8px 12px;border-radius:8px;min-height:38px}
 .seg button.on{background:var(--c);color:var(--g)}
@@ -131,7 +139,7 @@ details.raw{font-size:13px;color:var(--mut);margin-top:10px}details.raw pre{whit
 <body>
 <header><div class="hin">
   <div class="top">
-    <div class="month"><button id="prev" aria-label="Previous month">&#8249;</button><b id="ml"></b><button id="next" aria-label="Next month">&#8250;</button></div>
+    <div class="month"><button id="prev" aria-label="Previous month">&#8249;</button><button id="ml" class="ml" aria-label="Open calendar"></button><button id="next" aria-label="Next month">&#8250;</button></div>
     <div class="seg" id="book"><button data-b="personal">Personal</button><button data-b="business">Business</button></div>
   </div>
   <nav id="tabs"><button data-t="budget">Budget</button><button data-t="tx">Transactions</button><button data-t="insights">Insights</button><button data-t="more">More</button></nav>
@@ -208,7 +216,7 @@ const main=document.getElementById('main'),root=document.getElementById('sheetro
 function render(){
   document.querySelectorAll('#book button').forEach(b=>b.classList.toggle('on',b.dataset.b===S.active));
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  document.getElementById('ml').textContent=month.slice(0,4)!==today().slice(0,4)?mname(month).slice(0,3)+' '+month.slice(0,4):mname(month);
+  document.getElementById('ml').innerHTML='<span class="lf">'+esc(mname(month))+'</span><span class="ls">'+esc(mname(month).slice(0,3))+'</span> '+month.slice(0,4)+'<i>&#9662;</i>';
   main.innerHTML=({budget,tx:txView,insights,more})[tab]();
   renderSheet();
 }
@@ -321,6 +329,7 @@ function itemOptions(m,type,sel){
   return o+mb.groups.map(g=>`<optgroup label="${esc(g.name)}">${g.items.map(i=>`<option value="${esc(i.id)}"${i.id===sel?' selected':''}>${esc(i.name)}</option>`).join('')}</optgroup>`).join('');
 }
 function renderSheet(){
+  if(!sheet&&calBack){sheet=calBack;calBack=null}
   if(!sheet){root.innerHTML='';return}
   let h='';
   if(sheet.k==='tx'){
@@ -406,6 +415,7 @@ function renderSheet(){
     <div class="btns" style="justify-content:flex-start"><button class="btn" data-a="savescan">Save transaction</button></div>
     <details class="raw"><summary>Text read from the photo</summary><pre>${esc(d.raw)}</pre></details>`;
   }
+  if(sheet.k==='cal')h=calSheet();
   root.innerHTML=`<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true">${h}</div></div>`;
   if(sheet.k==='scan')scanSum();
   if(sheet.k==='imp')impSum();
@@ -556,6 +566,50 @@ function openTx(t){
   renderSheet();setTimeout(()=>document.getElementById('s_total')?.focus(),50);
 }
 
+
+/* ---------- Calendar ---------- */
+let calBack=null;
+const ord2=n=>n+(['th','st','nd','rd'][n%10>3||[11,12,13].includes(n%100)?0:n%10]);
+function dayInfo(m){
+  const mb=MB(m),sp=spentMap(m),n=dim(m),D={};
+  for(let i=1;i<=n;i++)D[i]={bills:[],pays:[],tx:[],out:0,inn:0};
+  if(mb){
+    allItems(mb).forEach(it=>{if(it.due){const d=Math.min(it.due,n);D[d].bills.push({it,info:dueInfo(it,m,sp[it.id])})}});
+    mb.income.forEach(p=>{if(p.day){const d=Math.min(p.day,n);D[d].pays.push(p)}});
+  }
+  txIn(m).forEach(t=>{const d=+t.date.slice(8),tot=r2(t.splits.reduce((a,p)=>a+p.amt,0));if(!D[d])return;D[d].tx.push(t);if(t.type==='income')D[d].inn=r2(D[d].inn+tot);else D[d].out=r2(D[d].out+tot)});
+  return D;
+}
+function openCal(){const t=today();sheet={k:'cal',d:{sel:month===t.slice(0,7)?+t.slice(8):1,pick:false,y:+month.slice(0,4)}};renderSheet()}
+function calSheet(){
+  const d=sheet.d,[y,mo]=month.split('-').map(Number),n=dim(month),first=new Date(y,mo-1,1).getDay(),t=today(),D=dayInfo(month);
+  if(d.sel>n)d.sel=n;
+  const short=v=>v>=1000?'$'+(Math.round(v/100)/10)+'k':'$'+Math.round(v);
+  let h=`<h2><span>Calendar · ${esc(S.active==='business'?'Business':'Personal')}</span><button class="x" data-a="close" aria-label="Close">&times;</button></h2>`;
+  if(d.pick){
+    h+=`<div class="calnav"><button data-a="calyr" data-k="-1" aria-label="Previous year">&#8249;</button><button class="cy" data-a="calpick">${d.y}</button><button data-a="calyr" data-k="1" aria-label="Next year">&#8250;</button></div>
+    <div class="mgrid">${MON.map((x,i)=>`<button data-a="calmon" data-m="${d.y}-${pad(i+1)}" class="${month===d.y+'-'+pad(i+1)?'on':''}">${x.slice(0,3)}</button>`).join('')}</div>
+    <div class="btns" style="justify-content:flex-start"><button class="btn ghost" data-a="caltoday">Go to today</button></div>`;
+    return h;
+  }
+  h+=`<div class="calnav"><button data-a="calmv" data-k="-1" aria-label="Previous month">&#8249;</button><button class="cy" data-a="calpick" aria-label="Pick month and year">${esc(mname(month))} ${y} &#9662;</button><button data-a="calmv" data-k="1" aria-label="Next month">&#8250;</button></div>
+  <div class="cal">${['S','M','T','W','T','F','S'].map(w=>`<div class="wd">${w}</div>`).join('')}${'<div></div>'.repeat(first)}`;
+  for(let i=1;i<=n;i++){const x=D[i],ds=month+'-'+pad(i);
+    const dots=x.bills.map(b=>`<i class="b ${b.info?b.info.k:''}"></i>`).slice(0,3).join('')+x.pays.map(()=>'<i class="p"></i>').slice(0,2).join('');
+    h+=`<button data-a="calday" data-d="${i}" class="${ds===t?'td ':''}${d.sel===i?'sel':''}" aria-label="${esc(mname(month))} ${i}">${i}<span class="dots">${dots}</span>${x.out?`<small>-${short(x.out)}</small>`:x.inn?`<small>+${short(x.inn)}</small>`:''}</button>`}
+  h+=`</div><div class="calkey"><span><i style="background:var(--amb)"></i>Bill due</span><span><i style="background:var(--ok)"></i>Bill paid</span><span><i style="background:var(--red)"></i>Overdue</span><span><i style="background:#7fb59a"></i>Payday</span></div>`;
+  const x=D[d.sel],wk=new Date(y,mo-1,d.sel).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  h+=`<div class="sec" style="margin-top:4px">${esc(wk)}</div>`;
+  const parts=[];
+  if(x.pays.length)parts.push(`<div class="card">${x.pays.map(p=>`<div class="it"><span style="flex:1">Payday: ${esc(p.name)}</span><b class="pos">${money(p.planned)}</b></div>`).join('')}</div>`);
+  if(x.bills.length)parts.push(`<div class="card">${x.bills.map(b=>`<div class="it"><span style="flex:1">${esc(b.it.name)} due<br><small style="color:var(--mut);font-size:12px">${esc(b.it.group)}</small></span>${b.info?`<span class="badge ${b.info.k}">${esc(b.info.k?b.info.t:'Upcoming')}</span>`:''}<b>${money(b.it.planned)}</b></div>`).join('')}</div>`);
+  if(x.tx.length)parts.push(`<div class="card">${x.tx.map(txRow).join('')}</div>`);
+  h+=parts.join('')||`<p class="note">Nothing on this day.</p>`;
+  if(!MB())h+=`<p class="note">No budget made for ${esc(mname(month))} yet, so bills and paydays aren't shown.</p>`;
+  h+=`<div class="btns" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-a="calnew">+ Transaction on this day</button><button class="btn ghost" data-a="close">See ${esc(mname(month))} budget</button></div>`;
+  return h;
+}
+
 /* ---------- Actions ---------- */
 function act(a,el){
   const mb=MB();
@@ -584,7 +638,14 @@ function act(a,el){
   case 'delgroup':{
     const g=mb.groups.find(x=>x.id===sheet.id);if(!confirm('Delete "'+g.name+'" and all its items from '+mname(month)+'?'))break;
     untrack(month,new Set(g.items.map(i=>i.id)));mb.groups=mb.groups.filter(x=>x.id!==g.id);sheet=null;save();render();break}
-  case 'edittx':openTx(BK().tx.find(t=>t.id===el.dataset.id));break;
+  case 'calday':sheet.d.sel=+el.dataset.d;renderSheet();break;
+  case 'calmv':month=shift(month,+el.dataset.k);sheet.d.sel=1;{const t=today();if(t.slice(0,7)===month)sheet.d.sel=+t.slice(8)}render();break;
+  case 'calpick':sheet.d.pick=!sheet.d.pick;sheet.d.y=+month.slice(0,4);renderSheet();break;
+  case 'calyr':sheet.d.y+=+el.dataset.k;renderSheet();break;
+  case 'calmon':month=el.dataset.m;sheet.d.pick=false;sheet.d.sel=1;{const t=today();if(t.slice(0,7)===month)sheet.d.sel=+t.slice(8)}render();break;
+  case 'caltoday':month=today().slice(0,7);sheet.d.pick=false;sheet.d.sel=+today().slice(8);render();break;
+  case 'calnew':{calBack=sheet;const ds=month+'-'+pad(sheet.d.sel);openTx(null);sheet.d.date=ds;renderSheet();break}
+  case 'edittx':if(sheet&&sheet.k==='cal')calBack=sheet;openTx(BK().tx.find(t=>t.id===el.dataset.id));break;
   case 'addsplit':readTxForm();if(sheet.d.splits.length===1)sheet.d.splits[0].amt=sheet.d.total;sheet.d.splits.push({item:null,amt:''});renderSheet();break;
   case 'unsplit':readTxForm();sheet.d.splits.splice(+el.dataset.i,1);if(!sheet.d.splits.length)sheet.d.splits=[{item:null,amt:''}];renderSheet();break;
   case 'savetx':{
@@ -651,6 +712,7 @@ document.getElementById('tabs').addEventListener('click',e=>{const t=e.target.da
 document.getElementById('prev').onclick=()=>{month=shift(month,-1);render()};
 document.getElementById('next').onclick=()=>{month=shift(month,1);render()};
 document.getElementById('fab').onclick=()=>openTx(null);
+document.getElementById('ml').onclick=()=>openCal();
 main.addEventListener('click',e=>{
   const vb=e.target.closest('[data-view]');if(vb){S.view=vb.dataset.view;save();render();return}
   const el=e.target.closest('[data-a]');if(el)act(el.dataset.a,el);
