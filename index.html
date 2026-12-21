@@ -192,7 +192,21 @@ const fresh=()=>({v:2,active:'personal',view:'planned',books:{personal:{months:{
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.books||!S.books.personal||!S.books.business)S=fresh();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const MKEY='btt-budget-backup';let BM;try{BM=JSON.parse(localStorage.getItem(MKEY))}catch(e){}if(!BM&&S&&S.books&&Object.keys(S.books.personal.months).length+Object.keys(S.books.business.months).length)BM={changes:5};BM=Object.assign({last:null,changes:0,every:7,snooze:null},BM||{});
+const saveBM=()=>{try{localStorage.setItem(MKEY,JSON.stringify(BM))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}BM.changes++;saveBM()};
+function backupDue(){if(!BM.every||!BM.changes)return false;if(BM.snooze&&BM.snooze>=today())return false;if(!BM.last)return BM.changes>=5;return days(BM.last,today())>=BM.every||BM.changes>=150}
+function markBacked(){BM.last=today();BM.changes=0;BM.snooze=null;saveBM()}
+const lastTxt=()=>{if(!BM.last)return 'never';const d=days(BM.last,today());const ds=new Date(BM.last+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});return ds+(d===0?' (today)':d===1?' (yesterday)':' ('+d+' days ago)')};
+async function doBackup(){
+  const name='budget-backup-'+today()+'.json',txt=JSON.stringify(S),m=document.getElementById('bmsg');
+  const touch=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(touch&&navigator.canShare){const f=new File([txt],name,{type:'application/json'});
+    if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Budget backup'});markBacked();render();toast('Backup saved.');return}catch(e){if(e&&e.name==='AbortError')return}}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();
+  markBacked();render();toast('Backup downloaded.');
+}
+function toast(t){const m=document.getElementById('bmsg');if(m)m.textContent=t;else{const d=document.createElement('div');d.className='alert';d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:0 auto;text-align:center';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2500)}}
 let tab='budget',month=today().slice(0,7),sheet=null;
 const BK=()=>S.books[S.active];
 const MB=(m=month)=>BK().months[m];
@@ -217,7 +231,7 @@ function render(){
   document.querySelectorAll('#book button').forEach(b=>b.classList.toggle('on',b.dataset.b===S.active));
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   document.getElementById('ml').innerHTML='<span class="lf">'+esc(mname(month))+'</span><span class="ls">'+esc(mname(month).slice(0,3))+'</span> '+month.slice(0,4)+'<i>&#9662;</i>';
-  main.innerHTML=({budget,tx:txView,insights,more})[tab]();
+  main.innerHTML=(tab!=='more'&&backupDue()?`<div class="alert" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1 1 100%"><b>Time to back up.</b> Last backup: ${esc(lastTxt())}.</span><button class="btn" style="min-height:40px;padding:8px 14px" data-a="backup">Back up now</button><button class="btn ghost" style="min-height:40px;padding:8px 12px" data-a="bklater">Later</button></div>`:'')+({budget,tx:txView,insights,more})[tab]();
   renderSheet();
 }
 
@@ -309,8 +323,10 @@ function insights(){
 /* ---------- More ---------- */
 function more(){
   return `<div class="sec">Back up</div><div class="card pad">
-  <p class="note" style="margin-top:0">Your budget is saved only in this browser on this device. Download a backup now and then, and use it to move your data to another device.</p>
-  <div class="btns" style="justify-content:flex-start"><button class="btn" data-a="export">Download backup</button><button class="btn ghost" data-a="copybk">Copy backup text</button></div><p class="note" id="bmsg"></p></div>
+  <p class="note" style="margin-top:0">Your budget is saved only on this device. Back up now and then, and use a backup to move your data to another device. On iPhone, choose <b>Save to Files</b>, then <b>iCloud Drive</b>, so your backups also show up on your Mac.</p>
+  <p style="margin:0 0 10px">Last backup: <b>${esc(lastTxt())}</b>${BM.changes&&BM.last?` <span class="note">· ${BM.changes} change${BM.changes>1?'s':''} since</span>`:''}</p>
+  <label class="f">Remind me to back up<select id="bkevery"><option value="3"${BM.every==3?' selected':''}>Every 3 days</option><option value="7"${BM.every==7?' selected':''}>Every week</option><option value="14"${BM.every==14?' selected':''}>Every 2 weeks</option><option value="30"${BM.every==30?' selected':''}>Every month</option><option value="0"${!BM.every?' selected':''}>Never</option></select></label>
+  <div class="btns" style="justify-content:flex-start"><button class="btn" data-a="backup">Back up now</button><button class="btn ghost" data-a="copybk">Copy backup text</button></div><p class="note" id="bmsg"></p></div>
   <div class="sec">Restore</div><div class="card pad">
   <p class="note" style="margin-top:0">Restoring replaces everything on this device, Personal and Business.</p>
   <label class="f">Backup file<input type="file" id="imp" accept=".json,application/json,text/plain"></label>
@@ -711,8 +727,10 @@ function act(a,el){
     const date=d.date||today();
     BK().tx.push({id:uid(),type:'expense',date,merchant:(d.merchant||'').trim(),note:'Receipt',splits,lines:lines.map(l=>({name:l.name,amt:l.amt,item:l.item||null}))});
     month=date.slice(0,7);sheet=null;save();render();break}
+  case 'backup':doBackup();break;
+  case 'bklater':{const d=new Date();d.setDate(d.getDate()+1);BM.snooze=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());saveBM();render();break}
   case 'export':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='budget-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();document.getElementById('bmsg').textContent='Backup downloaded.';break}
-  case 'copybk':{const txt=JSON.stringify(S),m=document.getElementById('bmsg');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>m.textContent='Copied. Paste it into a note or an email to yourself.').catch(()=>{const p=document.getElementById('paste');p.value=txt;p.select();m.textContent='Copy was blocked. The backup text is selected in the Restore box, so you can copy it from there.'});break}
+  case 'copybk':{const txt=JSON.stringify(S),m=document.getElementById('bmsg');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{markBacked();m.textContent='Copied. Paste it into a note or an email to yourself.'}).catch(()=>{const p=document.getElementById('paste');p.value=txt;p.select();m.textContent='Copy was blocked. The backup text is selected in the Restore box, so you can copy it from there.'});break}
   case 'restorepaste':restore(document.getElementById('paste').value);break;
   case 'csv':{
     const y=el.dataset.r==='y',rows=[['Date','Type','Merchant','Budget item','Group','Amount','Note']];
@@ -728,7 +746,7 @@ function untrack(m,ids){for(const t of BK().tx)if(t.date.slice(0,7)===m)for(cons
 function restore(txt){
   const msg=document.getElementById('rmsg');
   try{const d=JSON.parse(txt);if(!d.books||!d.books.personal||!d.books.business||d.v!==2)throw 0;
-    if(!confirm('Replace all data on this device with this backup?'))return;S=d;save();msg.textContent='Restored.';render();
+    if(!confirm('Replace all data on this device with this backup?'))return;S=d;save();markBacked();msg.textContent='Restored.';render();
   }catch(e){msg.textContent="That doesn't look like a backup from this app."}
 }
 
@@ -745,6 +763,7 @@ main.addEventListener('click',e=>{
 });
 main.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='bkevery'){BM.every=+t.value;saveBM();return}
   if(t.dataset.payof){const f=findItem(MB(),t.dataset.payof);if(f){f.i.pay=t.value||null;save();const y=scrollY;render();scrollTo(0,y)}return}
   if(t.dataset.pl){const mb=MB();const it=t.dataset.inc?findInc(mb,t.dataset.pl):findItem(mb,t.dataset.pl)?.i;if(it){it.planned=Math.max(0,r2(t.value));save();const y=scrollY;render();scrollTo(0,y)}}
   if(t.classList.contains('scanin')&&t.files[0]){scanFile(t.files[0]);return}
