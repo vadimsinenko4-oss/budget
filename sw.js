@@ -1,4 +1,4 @@
-const C='budget-v45',L='budget-lib-1';
+const C='budget-v46',L='budget-lib-1';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
 // Big parts of the app (receipt scanner, PDF reader, sync). They rarely change, so they are kept in their own cache and downloaded once.
 const LIBS=['lib-firebase.js','lib-pdf.js','lib-pdf-worker.js','lib-tesseract.js','lib-ocr-engine.js','lib-ocr-eng.txt'];
