@@ -1466,6 +1466,16 @@ function untrack(m,ids){for(const t of BK().tx)if(t.date.slice(0,7)===m)for(cons
 function restore(txt){
   const msg=document.getElementById('rmsg');
   try{const d=JSON.parse(txt);if(!d.books||!d.books.personal||!d.books.business||d.v!==2)throw 0;
+    if(d.patch&&Array.isArray(d.ops)){
+      const q=d.title||(LANG==='ru'?'Применить изменения из этого файла?':LANG==='uk'?'Застосувати зміни з цього файлу?':'Apply the changes in this file?');if(!confirm(q))return;let n=0;
+      const grp=(mb,id,name)=>mb.groups.find(x=>x.id===id)||(mb.groups.push({id,name:name||id,items:[]}),mb.groups[mb.groups.length-1]);
+      for(const o of d.ops){const F=S.books[o.from||o.book],T=S.books[o.to||o.book];if(!F||!T)continue;
+        if(o.op==='moveItems'){for(const k of Object.keys(F.months)){if(o.since&&k<o.since)continue;const fm=F.months[k],g=fm.groups.find(x=>x.id===o.group);if(!g)continue;const tm=T.months[k]||(T.months[k]={income:[],groups:[]});
+          for(const it of g.items){const mp=(o.map||{})[it.id]||{};const dst=tm.groups.find(x=>x.id===mp.group)||grp(tm,o.fallback.id,o.fallback.name);if(!dst.items.some(x=>x.id===it.id))dst.items.push({...it,name:mp.name||it.name})}fm.groups=fm.groups.filter(x=>x.id!==o.group);n++}}
+        else if(o.op==='moveIncome'){for(const k of Object.keys(F.months)){const fm=F.months[k],inc=fm.income.find(x=>x.id===o.id);if(!inc)continue;const tm=T.months[k]||(T.months[k]={income:[],groups:[]});if(!tm.income.some(x=>x.id===o.id))tm.income.push({...inc,name:o.name||inc.name});fm.income=fm.income.filter(x=>x.id!==o.id);n++}}
+        else if(o.op==='moveTx'){const re=new RegExp(o.match),keep=[];for(const t of F.tx){if(re.test(t.id)){const nt={...t,id:o.prefix+t.id};if(o.renameIf&&new RegExp(o.renameIf).test(t.id))nt.merchant=o.rename;if(!T.tx.some(x=>x.id===nt.id))T.tx.push(nt);n++}else keep.push(t)}F.tx=keep;T.tx.sort((x,y)=>x.date.localeCompare(y.date)||x.id.localeCompare(y.id))}
+        else if(o.op==='splitIncome'){for(const k of Object.keys(T.months)){if(o.since&&k<o.since)continue;const mi=T.months[k].income,i=mi.findIndex(x=>x.id===o.id);if(i<0)continue;const day=mi[i].day||0;mi.splice(i,1,...o.into.filter(x=>!mi.some(y=>y.id===x.id)).map(x=>({day,...x})));n++}}}
+      save();const mt=LANG==='ru'?`Готово: ${n} изменений.`:LANG==='uk'?`Готово: ${n} змін.`:`Done: ${n} changes applied.`;msg.textContent=mt;render();toast(mt);return}
     if(d.merge){const del=(S.sync||{}).del||{};let nm=0,nt=0;const skip=[];
       for(const b of BOOKS){const bk=S.books[b],src=d.books[b]||{months:{},tx:[]},ids=new Set(bk.tx.map(x=>x.id));for(const k in src.months){if(bk.months[k])skip.push(k);else nm++}for(const x of src.tx)if(!ids.has(x.id)&&!del[x.id])nt++}
       const sk=[...new Set(skip)].sort().map(mlab).join(', ');
